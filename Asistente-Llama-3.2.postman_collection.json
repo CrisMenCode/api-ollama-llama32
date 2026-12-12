@@ -1,0 +1,120 @@
+{
+  "info": {
+    "name": "Asistente local con Llama 3.2",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000"
+    }
+  ],
+  "item": [
+    {
+      "name": "Comprobar que FastAPI está activo",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/prueba"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('FastAPI devuelve HTTP 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('La API devuelve el mensaje de prueba', function () {",
+              "    pm.expect(pm.response.json().mensaje).to.eql('esto es una prueba');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Preguntar a Llama 3.2",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/promptOllama",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"pregunta\": \"¿Cuál es la capital de Colombia? Responde solo con el nombre de la ciudad.\"\n}",
+          "options": { "raw": { "language": "json" } }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('La pregunta devuelve HTTP 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('La respuesta del modelo menciona Bogotá', function () {",
+              "    const respuesta = pm.response.json().respuesta;",
+              "    pm.expect(respuesta).to.be.a('string');",
+              "    pm.expect(respuesta).to.match(/bogot[aá]/i);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rechazar una pregunta en blanco",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/promptOllama",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"pregunta\": \"   \"\n}",
+          "options": { "raw": { "language": "json" } }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('La pregunta en blanco devuelve HTTP 422', function () {",
+              "    pm.response.to.have.status(422);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rechazar una solicitud sin pregunta",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/promptOllama",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": { "raw": { "language": "json" } }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('La falta de pregunta devuelve HTTP 422', function () {",
+              "    pm.response.to.have.status(422);",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
